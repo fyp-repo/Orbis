@@ -1,0 +1,1897 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>{{ title or "Orbis ERP – Voice Enrollment" }}</title>
+  <link rel="shortcut icon" href="/assets/erpnext/images/erpnext-favicon.svg" type="image/x-icon">
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #040914;
+      --panel: rgba(10, 18, 36, 0.78);
+      --line: #1a2a4a;
+      --text: #e9f1ff;
+      --muted: #8397ba;
+      --sky-blue: #35d0ff;
+      --pale-cyan: #9fe6ff;
+      --ok: #3ddc97;
+      --err: #fca5a5;
+      --display: 'Sora', system-ui, -apple-system, 'Segoe UI', sans-serif;
+      --body: 'Manrope', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    html,
+    body {
+      width: 100%;
+      min-height: 100vh;
+      overflow-x: hidden;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: var(--body);
+    }
+
+    body {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background:
+        radial-gradient(1px 1px at 12% 20%, #8fb4ff99, transparent 60%),
+        radial-gradient(1px 1px at 80% 12%, #8fb4ff88, transparent 60%),
+        radial-gradient(1.5px 1.5px at 66% 70%, #8fb4ff77, transparent 60%),
+        radial-gradient(1px 1px at 25% 82%, #8fb4ff88, transparent 60%),
+        radial-gradient(1px 1px at 90% 55%, #8fb4ff77, transparent 60%),
+        radial-gradient(1px 1px at 40% 8%, #8fb4ff66, transparent 60%),
+        radial-gradient(1000px 600px at 50% 32%, #0a1f44 0%, var(--bg) 72%);
+      padding: max(18px, env(safe-area-inset-top, 0px)) max(24px, env(safe-area-inset-right, 0px)) max(24px, env(safe-area-inset-bottom, 0px)) max(24px, env(safe-area-inset-left, 0px));
+    }
+
+    #space-particles {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* Header Bar */
+    .header-bar {
+      position: relative;
+      z-index: 20;
+      width: 100%;
+      max-width: 1180px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .wordmark-wrap {
+      text-decoration: none;
+      display: inline-flex;
+      align-items: baseline;
+      user-select: none;
+      font: 700 22px var(--display);
+      letter-spacing: 0.2em;
+      color: var(--pale-cyan);
+      text-shadow: 0 0 18px #35d0ffaa;
+    }
+
+    .wordmark-wrap .brand-erp {
+      font: italic 400 17px Georgia, "Times New Roman", serif;
+      letter-spacing: 0.04em;
+      color: #cfe3ff;
+      margin-left: 12px;
+      text-shadow: none;
+    }
+
+    .close-enroll-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 1px solid rgba(53, 208, 255, 0.28);
+      background: rgba(10, 18, 36, 0.72);
+      backdrop-filter: blur(12px);
+      color: var(--text);
+      font-size: 16px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .close-enroll-btn:hover {
+      border-color: var(--sky-blue);
+      box-shadow: 0 0 16px rgba(53, 208, 255, 0.28);
+      transform: translateY(-1px);
+    }
+
+    /* Main Wizard Container */
+    .enroll-shell {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      max-width: 780px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 4px 0 8px;
+    }
+
+    /* 4-Step Progress Bar */
+    .enroll-steps-bar {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 4px;
+    }
+
+    .enroll-step-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      transition: color 0.3s ease;
+    }
+
+    .enroll-step-track {
+      width: 100%;
+      height: 4px;
+      border-radius: 99px;
+      background: rgba(26, 42, 74, 0.85);
+      overflow: hidden;
+      position: relative;
+    }
+
+    .enroll-step-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 99px;
+      background: linear-gradient(90deg, #0f93d8, #35d0ff);
+      transition: width 0.35s ease, background 0.35s ease;
+    }
+
+    .enroll-step-item.active {
+      color: var(--pale-cyan);
+    }
+
+    .enroll-step-item.active .enroll-step-fill {
+      width: 100%;
+      box-shadow: 0 0 10px rgba(53, 208, 255, 0.6);
+    }
+
+    .enroll-step-item.done {
+      color: var(--ok);
+    }
+
+    .enroll-step-item.done .enroll-step-fill {
+      width: 100%;
+      background: linear-gradient(90deg, #22c55e, #3ddc97);
+    }
+
+    /* Dedicated Orb Stage */
+    .enroll-orb-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      width: 100%;
+    }
+
+    #enroll-orb-canvas {
+      width: min(56vw, 300px);
+      height: min(56vw, 300px);
+      cursor: pointer;
+      display: block;
+      transition: transform 0.25s ease;
+    }
+
+    #enroll-orb-canvas:hover {
+      transform: scale(1.015);
+    }
+
+    .enroll-state-chip {
+      margin-top: 2px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--sky-blue);
+      border: 1px solid rgba(53, 208, 255, 0.28);
+      background: rgba(10, 22, 48, 0.7);
+      border-radius: 99px;
+      padding: 5px 14px;
+      transition: border-color 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .enroll-status-msg {
+      margin-top: 12px;
+      font-family: var(--display);
+      font-size: clamp(20px, 3.2vw, 28px);
+      font-weight: 600;
+      color: var(--text);
+      line-height: 1.25;
+      max-width: 620px;
+    }
+
+    .enroll-status-sub {
+      margin-top: 5px;
+      font-size: 14px;
+      color: var(--muted);
+      min-height: 20px;
+      max-width: 540px;
+    }
+
+    .enroll-heard {
+      margin-top: 6px;
+      font-size: 14px;
+      font-style: italic;
+      color: #a9d8ff;
+      min-height: 20px;
+      max-width: 560px;
+    }
+
+    /* Sample Dots & Phrase under Orb */
+    .enroll-dots {
+      display: none;
+      gap: 10px;
+      justify-content: center;
+      margin-top: 12px;
+    }
+
+    .enroll-dots.visible {
+      display: flex;
+    }
+
+    .enroll-dot {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 2px solid rgba(53, 208, 255, 0.24);
+      background: rgba(10, 18, 36, 0.72);
+      display: grid;
+      place-items: center;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--muted);
+      transition: all 0.25s ease;
+    }
+
+    .enroll-dot.cur {
+      border-color: var(--sky-blue);
+      color: var(--pale-cyan);
+      box-shadow: 0 0 14px rgba(53, 208, 255, 0.4);
+      transform: scale(1.06);
+    }
+
+    .enroll-dot.done {
+      background: rgba(61, 220, 151, 0.2);
+      border-color: var(--ok);
+      color: var(--ok);
+    }
+
+    .enroll-dot.rejected {
+      border-color: #ef4444;
+      color: var(--err);
+    }
+
+    .enroll-phrase-banner {
+      display: none;
+      margin-top: 10px;
+      padding: 10px 16px;
+      border-radius: 14px;
+      background: rgba(10, 22, 48, 0.65);
+      border: 1px solid rgba(53, 208, 255, 0.2);
+      color: var(--pale-cyan);
+      font-size: 16px;
+      font-weight: 500;
+      max-width: 560px;
+    }
+
+    .enroll-phrase-banner.visible {
+      display: block;
+    }
+
+    /* Bottom Glass Card */
+    .enroll-card {
+      width: 100%;
+      max-width: 460px;
+      background: var(--panel);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(53, 208, 255, 0.2);
+      border-radius: 22px;
+      padding: 18px 20px;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      margin-top: 6px;
+    }
+
+    .enroll-step-pane {
+      display: none;
+    }
+
+    .enroll-step-pane.active {
+      display: block;
+    }
+
+    .enroll-input-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .password-input-wrap {
+      position: relative;
+      width: 100%;
+    }
+
+    .signin-input {
+      width: 100%;
+      background: rgba(5, 13, 29, 0.85);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 13px 15px;
+      color: var(--text);
+      font-family: var(--body);
+      font-size: 15px;
+      outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .password-input-wrap .signin-input {
+      padding-right: 44px;
+    }
+
+    .signin-input:focus {
+      border-color: var(--sky-blue);
+      box-shadow: 0 0 0 3px rgba(53, 208, 255, 0.14);
+    }
+
+    .password-visibility-btn {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .password-visibility-btn:hover {
+      color: var(--pale-cyan);
+    }
+
+    .signin-feedback {
+      margin-top: 8px;
+      font-size: 13px;
+      line-height: 1.4;
+      color: var(--pale-cyan);
+      display: none;
+    }
+
+    .signin-feedback.error {
+      color: var(--err);
+    }
+
+    .enroll-actions-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .btn-gradient {
+      flex: 1;
+      width: 100%;
+      border: none;
+      border-radius: 14px;
+      padding: 13px 18px;
+      font-family: var(--body);
+      font-size: 15px;
+      font-weight: 700;
+      color: #ffffff;
+      background: linear-gradient(90deg, #0f93d8, #6a5cff);
+      cursor: pointer;
+      transition: transform 0.18s ease, box-shadow 0.18s ease, opacity 0.18s ease;
+      box-shadow: 0 8px 22px rgba(15, 147, 216, 0.28);
+    }
+
+    .btn-gradient:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 10px 26px rgba(53, 208, 255, 0.35);
+    }
+
+    .btn-gradient:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn-secondary {
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 13px 16px;
+      font-family: var(--body);
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+      background: rgba(10, 22, 48, 0.72);
+      cursor: pointer;
+      transition: border-color 0.2s ease;
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--sky-blue);
+    }
+
+    .samples-card-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    .samples-card-meta strong {
+      color: var(--pale-cyan);
+    }
+
+    @media (max-width: 640px) {
+      body {
+        padding: 14px 14px 20px;
+      }
+
+      .wordmark-wrap {
+        font-size: 18px;
+      }
+
+      .enroll-steps-bar {
+        gap: 6px;
+      }
+
+      .enroll-step-item {
+        font-size: 11px;
+      }
+
+      #enroll-orb-canvas {
+        width: min(64vw, 240px);
+        height: min(64vw, 240px);
+      }
+
+      .enroll-card {
+        padding: 16px;
+        border-radius: 18px;
+      }
+    }
+  </style>
+</head>
+
+<body data-erp-user="{{ user | e }}" data-erp-sid="{{ session_id | e }}">
+  <canvas id="space-particles"></canvas>
+
+  <header class="header-bar">
+    <a href="/orbis" class="wordmark-wrap" title="Back to Orbis ERP">
+      <span>ORBIS</span><span class="brand-erp">ERP</span>
+    </a>
+    <div style="display:flex;align-items:center;gap:10px;">
+      <button type="button" class="btn-secondary" id="enroll-wake-toggle-btn" onclick="toggleAlwaysListeningMode()" style="padding:8px 14px;border-radius:99px;font-size:12px;" title="Toggle always-listening wake word">Always Listening: On</button>
+      <button type="button" class="close-enroll-btn" id="close-enroll-btn" onclick="closeDedicatedEnrollmentPanel()" aria-label="Close voice enrollment" title="Return to Orbis">✕</button>
+    </div>
+  </header>
+
+  <main class="enroll-shell" id="dedicated-enrollment-panel">
+    <!-- 4-Step Progress Bar -->
+    <div class="enroll-steps-bar" id="enroll-steps-bar" aria-label="Enrollment progress">
+      <div class="enroll-step-item active" id="enroll-step-dot-email">
+        <div class="enroll-step-track"><div class="enroll-step-fill"></div></div>
+        <span>1. Email</span>
+      </div>
+      <div class="enroll-step-item" id="enroll-step-dot-password">
+        <div class="enroll-step-track"><div class="enroll-step-fill"></div></div>
+        <span>2. Password</span>
+      </div>
+      <div class="enroll-step-item" id="enroll-step-dot-verify">
+        <div class="enroll-step-track"><div class="enroll-step-fill"></div></div>
+        <span>3. Verify</span>
+      </div>
+      <div class="enroll-step-item" id="enroll-step-dot-samples">
+        <div class="enroll-step-track"><div class="enroll-step-fill"></div></div>
+        <span>4. Voice Samples</span>
+      </div>
+    </div>
+
+    <!-- Dedicated Enrollment Orb Stage -->
+    <section class="enroll-orb-stage">
+      <canvas id="enroll-orb-canvas" width="680" height="680" title="Tap to start voice enrollment" onclick="activateEnrollOrb()"></canvas>
+      <div class="enroll-state-chip" id="enroll-state-chip">Dormant</div>
+      <h1 class="enroll-status-msg" id="enroll-status-msg">Say “Orbis” to begin</h1>
+      <p class="enroll-status-sub" id="enroll-status-sub">Or tap the orb, or type your email below.</p>
+      <div class="enroll-heard" id="enroll-heard"></div>
+
+      <div class="enroll-dots" id="enroll-dots" aria-label="Voice samples progress"></div>
+      <div class="enroll-phrase-banner" id="enroll-phrase"></div>
+    </section>
+
+    <!-- Bottom Glass Card -->
+    <section class="enroll-card">
+      <!-- Step 1: Email -->
+      <div class="enroll-step-pane active" id="enroll-step-pane-email">
+        <label class="enroll-input-label" for="enroll-email-input">Registered ERPNext Email</label>
+        <input type="email" id="enroll-email-input" class="signin-input" placeholder="ERPNext Email" autocomplete="off" onkeydown="if(event.key==='Enter'){event.preventDefault();goToEnrollPasswordStep();}" />
+        <div class="signin-feedback" id="enroll-email-feedback"></div>
+        <div class="enroll-actions-row">
+          <button type="button" class="btn-gradient" id="enroll-email-continue-btn" onclick="goToEnrollPasswordStep()">Continue</button>
+        </div>
+      </div>
+
+      <!-- Step 2: Password -->
+      <div class="enroll-step-pane" id="enroll-step-pane-password">
+        <label class="enroll-input-label" for="enroll-password-input">ERPNext Password (<span id="enroll-confirmed-email-badge" style="color:var(--pale-cyan);"></span>)</label>
+        <div class="password-input-wrap">
+          <input type="password" id="enroll-password-input" class="signin-input" placeholder="ERPNext Password" autocomplete="new-password" onkeydown="if(event.key==='Enter'){event.preventDefault();verifyDedicatedEnrollCredentials();}" />
+          <button type="button" class="password-visibility-btn" id="enroll-pwd-vis-btn" onclick="toggleDedicatedEnrollPwdVis(event)" aria-label="Show password" title="Show password" aria-pressed="false">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+          </button>
+        </div>
+        <div class="signin-feedback" id="enroll-cred-feedback"></div>
+        <div class="enroll-actions-row">
+          <button type="button" class="btn-secondary" id="enroll-pwd-back-btn" onclick="showDedicatedEnrollStage('email')">Back</button>
+          <button type="button" class="btn-gradient" id="enroll-verify-creds-btn" onclick="verifyDedicatedEnrollCredentials()">Continue</button>
+        </div>
+      </div>
+
+      <!-- Step 3: Verify -->
+      <div class="enroll-step-pane" id="enroll-step-pane-verify">
+        <div id="enroll-verifying-msg" style="text-align:center;font-size:14px;color:var(--muted);">Verifying your ERPNext credentials...</div>
+        <div class="signin-feedback" id="enroll-verify-feedback"></div>
+        <div class="enroll-actions-row" id="enroll-verify-retry-row" style="display:none;">
+          <button type="button" class="btn-secondary" onclick="showDedicatedEnrollStage('email')" style="flex:1;">Back to Email</button>
+          <button type="button" class="btn-gradient" onclick="showDedicatedEnrollStage('password')">Edit Password</button>
+        </div>
+        <div class="enroll-actions-row" id="enroll-already-actions" style="display:none;">
+          <button type="button" class="btn-gradient" onclick="closeDedicatedEnrollmentPanel()">Return to Orbis</button>
+        </div>
+      </div>
+
+      <!-- Step 4: Voice Samples -->
+      <div class="enroll-step-pane" id="enroll-step-pane-samples">
+        <div class="samples-card-meta">
+          <span>Voice Samples</span>
+          <strong id="enroll-sample-count-label">0 / 5 Completed</strong>
+        </div>
+        <div class="signin-feedback" id="enroll-final-feedback"></div>
+        <div class="enroll-actions-row">
+          <button type="button" class="btn-secondary" id="enroll-manual-sample-btn" onclick="recordNextPendingSample()">Record Sample</button>
+          <button type="button" class="btn-gradient" id="enroll-complete-btn" onclick="submitDedicatedVoiceEnrollment()" disabled>Continue</button>
+        </div>
+      </div>
+
+      <!-- Step 5: Success -->
+      <div class="enroll-step-pane" id="enroll-step-pane-success">
+        <div id="enroll-success-desc" style="font-size:14px;color:var(--pale-cyan);text-align:center;line-height:1.45;">Your permanent voice profile is saved and verified.</div>
+        <div class="enroll-actions-row">
+          <button type="button" class="btn-gradient" onclick="closeDedicatedEnrollmentPanel()">Return to Orbis</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // ------------------------------------------------------------------
+    // 1. Background Starfield Particles (matches main Orbis screen)
+    // ------------------------------------------------------------------
+    (function initStars() {
+      const canvas = document.getElementById('space-particles');
+      const ctx = canvas.getContext('2d');
+      let w, h;
+      const count = 100;
+      const particles = [];
+
+      function setSize() {
+        w = canvas.width = window.innerWidth;
+        h = canvas.height = window.innerHeight;
+      }
+      window.addEventListener('resize', setSize);
+      setSize();
+
+      for (let i = 0; i < count; i++) {
+        particles.push({
+          x: Math.random() * w,
+          y: Math.random() * h,
+          r: Math.random() * 0.9 + 0.4,
+          vx: (Math.random() - 0.5) * 0.2,
+          vy: -Math.random() * 0.25 - 0.05,
+          alpha: Math.random() * 0.5 + 0.2,
+          pulse: Math.random() * Math.PI * 2
+        });
+      }
+
+      function draw() {
+        ctx.clearRect(0, 0, w, h);
+        for (let i = 0; i < count; i++) {
+          const p = particles[i];
+          p.x += p.vx;
+          p.y += p.vy;
+          p.pulse += 0.02;
+          if (p.x < 0) p.x = w;
+          if (p.x > w) p.x = 0;
+          if (p.y < 0) p.y = h;
+          if (p.y > h) p.y = 0;
+          const a = Math.min(0.7, Math.max(0.12, p.alpha + Math.sin(p.pulse) * 0.15));
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(224, 242, 254, ${a})`;
+          ctx.fill();
+        }
+        requestAnimationFrame(draw);
+      }
+      requestAnimationFrame(draw);
+    })();
+
+    // ------------------------------------------------------------------
+    // 2. Dedicated Enrollment Orb (Strict Cyan/Blue Palette Only)
+    // ------------------------------------------------------------------
+    const ENROLL_ORB_STATES = {
+      idle:       { label: 'Dormant',    scale: 0.86, glow: 0.35, ringAlpha: 0.18, ringExpand: 0.0,  waveAmp: 0.14, breatheSpeed: 0.9, spinAlpha: 0.0 },
+      speaking:   { label: 'Speaking',   scale: 0.98, glow: 0.65, ringAlpha: 0.36, ringExpand: 0.05, waveAmp: 0.38, breatheSpeed: 2.1, spinAlpha: 0.0 },
+      listening:  { label: 'Listening',  scale: 1.00, glow: 0.80, ringAlpha: 0.42, ringExpand: 0.03, waveAmp: 0.55, breatheSpeed: 1.8, spinAlpha: 0.0 },
+      processing: { label: 'Processing', scale: 0.95, glow: 0.72, ringAlpha: 0.30, ringExpand: 0.0,  waveAmp: 0.04, breatheSpeed: 1.4, spinAlpha: 1.0 },
+      recording:  { label: 'Recording',  scale: 1.04, glow: 1.00, ringAlpha: 0.52, ringExpand: 0.06, waveAmp: 0.85, breatheSpeed: 2.5, spinAlpha: 0.0 },
+      success:    { label: 'Success',    scale: 1.06, glow: 0.95, ringAlpha: 0.44, ringExpand: 0.08, waveAmp: 0.22, breatheSpeed: 1.5, spinAlpha: 0.0 },
+      error:      { label: 'Try again',  scale: 0.94, glow: 0.60, ringAlpha: 0.28, ringExpand: 0.0,  waveAmp: 0.18, breatheSpeed: 1.2, spinAlpha: 0.0 },
+    };
+
+    class EnrollOrb {
+      constructor(canvas) {
+        this.canvas = canvas;
+        this.ctx = canvas.getContext('2d');
+        this.state = 'idle';
+        this.cur = { ...ENROLL_ORB_STATES.idle };
+        this.lv = 0;
+        this.t0 = performance.now();
+        this.burst = 0;
+        this.shake = 0;
+        this.getLevel = () => 0;
+        requestAnimationFrame(() => this.draw());
+      }
+
+      set(state) {
+        if (!ENROLL_ORB_STATES[state]) return;
+        this.state = state;
+        if (state === 'success') this.burst = 1.0;
+        if (state === 'error') this.shake = 1.0;
+      }
+
+      draw() {
+        const T = (performance.now() - this.t0) / 1000;
+        const c = this.ctx;
+        const W = this.canvas.width;
+        const cx = W / 2;
+        const tg = ENROLL_ORB_STATES[this.state];
+
+        for (const k of ['scale', 'glow', 'ringAlpha', 'ringExpand', 'waveAmp', 'breatheSpeed', 'spinAlpha']) {
+          this.cur[k] += (tg[k] - this.cur[k]) * 0.08;
+        }
+
+        const rawLv = this.getLevel();
+        this.lv += (rawLv - this.lv) * 0.25;
+
+        const speakPulse = this.state === 'speaking' ? (0.045 * Math.sin(T * 4.2)) : 0;
+        const breathe = 1 + Math.sin(T * this.cur.breatheSpeed) * 0.022 + speakPulse;
+        const shakeX = this.shake > 0.02 ? Math.sin(T * 58) * 10 * this.shake : 0;
+        this.shake = Math.max(0, this.shake - 0.032);
+
+        const R = W * 0.21 * this.cur.scale * breathe * (1 + this.lv * 0.26);
+
+        c.clearRect(0, 0, W, W);
+        c.save();
+        c.translate(shakeX, 0);
+
+        // Concentric cyan/blue rings
+        for (let i = 0; i < 5; i++) {
+          const expandOffset = Math.sin(T * 1.6 - i * 0.5) * R * this.cur.ringExpand;
+          const rr = R * (1.28 + i * 0.23) + this.lv * W * 0.045 * (i + 1) * 0.45 + expandOffset;
+          const alpha = Math.max(0.03, (this.cur.ringAlpha - i * 0.055));
+          c.beginPath();
+          c.arc(cx, cx, rr, 0, Math.PI * 2);
+          c.strokeStyle = `hsla(195, 95%, 64%, ${alpha})`;
+          c.lineWidth = 2;
+          c.stroke();
+        }
+
+        // Success ring burst
+        if (this.burst > 0.01) {
+          const br = R * (1.15 + (1 - this.burst) * 1.75);
+          c.beginPath();
+          c.arc(cx, cx, br, 0, Math.PI * 2);
+          c.strokeStyle = `hsla(192, 100%, 72%, ${this.burst})`;
+          c.lineWidth = 4.5;
+          c.stroke();
+          this.burst = Math.max(0, this.burst - 0.016);
+        }
+
+        // Core sphere (strict cyan/blue Orbis palette)
+        const grad = c.createRadialGradient(cx - R * 0.35, cx - R * 0.38, R * 0.1, cx, cx, R * 1.15);
+        grad.addColorStop(0, '#c6f3ff');
+        grad.addColorStop(0.42, '#35d0ff');
+        grad.addColorStop(0.82, '#0f68b8');
+        grad.addColorStop(1, '#082356');
+
+        c.shadowColor = `rgba(53, 208, 255, ${0.45 + this.cur.glow * 0.45})`;
+        c.shadowBlur = 28 + this.cur.glow * 52 + this.lv * 64;
+        c.beginPath();
+        c.arc(cx, cx, R, 0, Math.PI * 2);
+        c.fillStyle = grad;
+        c.fill();
+        c.shadowBlur = 0;
+
+        // Processing spinning cyan arcs
+        if (this.cur.spinAlpha > 0.02) {
+          for (let i = 0; i < 3; i++) {
+            const a = T * (2.2 + i * 0.8) * (i % 2 ? -1 : 1);
+            c.beginPath();
+            c.arc(cx, cx, R * (1.12 + i * 0.11), a, a + 1.35);
+            c.strokeStyle = `hsla(${192 + i * 10}, 95%, 72%, ${this.cur.spinAlpha * 0.85})`;
+            c.lineWidth = 3.8;
+            c.lineCap = 'round';
+            c.stroke();
+          }
+        }
+
+        // Center wavy line across orb (flattens in processing, reacts strongly in listening/recording)
+        c.beginPath();
+        const waveHalf = R * 0.64;
+        const amp = (4 + this.lv * R * 0.58) * this.cur.waveAmp + (this.state === 'speaking' ? 6 * Math.abs(Math.sin(T * 5)) : 0);
+        for (let x = -waveHalf; x <= waveHalf; x += 3) {
+          const env = 1 - Math.pow(x / waveHalf, 2);
+          const y = Math.sin(x * 0.055 + T * 6.5) * amp * env;
+          if (x === -waveHalf) c.moveTo(cx + x, cx + y);
+          else c.lineTo(cx + x, cx + y);
+        }
+        c.strokeStyle = 'rgba(235, 249, 255, 0.82)';
+        c.lineWidth = 2.2;
+        c.stroke();
+
+        c.restore();
+        requestAnimationFrame(() => this.draw());
+      }
+    }
+
+    const enrollOrb = new EnrollOrb(document.getElementById('enroll-orb-canvas'));
+
+    function setOrbVisualState(state, msg = null, sub = null, heard = '') {
+      enrollOrb.set(state);
+      const chip = document.getElementById('enroll-state-chip');
+      if (chip && ENROLL_ORB_STATES[state]) chip.innerText = ENROLL_ORB_STATES[state].label;
+      if (msg !== null) {
+        const msgEl = document.getElementById('enroll-status-msg');
+        if (msgEl) msgEl.innerText = msg;
+      }
+      if (sub !== null) {
+        const subEl = document.getElementById('enroll-status-sub');
+        if (subEl) subEl.innerText = sub;
+      }
+      const heardEl = document.getElementById('enroll-heard');
+      if (heardEl) heardEl.innerText = heard || '';
+    }
+
+    // ------------------------------------------------------------------
+    // 3. Existing Orbis Constants, State & Audio Helpers (Rewired)
+    // ------------------------------------------------------------------
+    const ORBIS_API_BASE = `${window.location.protocol}//${window.location.hostname}:8000`;
+
+    // EXACT 5 sample phrases preserved from existing Orbis enrollment code
+    const sampleReadingPhrases = [
+      '“Orbis, check stock levels for car manufacturing materials.”',
+      '“Orbis, show current balance for the assembly warehouse.”',
+      '“Orbis, generate summary of pending purchase orders.”',
+      '“Orbis, verify production inventory and engine supplies.”',
+      '“Orbis, confirm my authorized speaker identity for ERPNext.”'
+    ];
+
+    let persistentMicStream = null;
+    let levelAudioCtx = null;
+    let levelAnalyser = null;
+    let levelBuf = null;
+    let micLockOwner = null;
+    let activeCredentialRecorder = null;
+    let activeCredentialResolve = null;
+    let currentVoicePromptAudio = null;
+
+    let ambientRecognition = null;
+    let wakeWordActive = false;
+    let restartTimer = null;
+    let lastMicPermissionError = '';
+
+    let dedicatedEnrollStage = 'email';
+    let dedicatedEnrollCred = null;
+    let dedicatedEnrollPostSuccessCred = null;
+    let authenticatedCredentialState = null;
+    let dedicatedEnrollBlobs = [null, null, null, null, null];
+    let dedicatedEnrollHashes = [null, null, null, null, null];
+    let dedicatedEnrollActiveSlot = null;
+    let isSubmittingEnrollment = false;
+    let isOrbEnrollmentRunning = false;
+    let dedicatedEnrollVoiceSessionId = 0;
+    let micInitializationPromise = null;
+
+    function isDedicatedEnrollmentPanelOpen() {
+      return Boolean(document.getElementById('dedicated-enrollment-panel'));
+    }
+
+    function attachOrbMicLevelMeter(stream) {
+      if (!stream) return;
+      try {
+        if (!levelAudioCtx) {
+          levelAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (levelAudioCtx.state === 'suspended') {
+          levelAudioCtx.resume().catch(() => {});
+        }
+        if (!levelAnalyser) {
+          levelAnalyser = levelAudioCtx.createAnalyser();
+          levelAnalyser.fftSize = 512;
+          levelAudioCtx.createMediaStreamSource(stream).connect(levelAnalyser);
+          levelBuf = new Uint8Array(levelAnalyser.fftSize);
+        }
+        enrollOrb.getLevel = () => {
+          if (!levelAnalyser || !levelBuf) return 0;
+          levelAnalyser.getByteTimeDomainData(levelBuf);
+          let peak = 0;
+          for (let i = 0; i < levelBuf.length; i++) {
+            const v = Math.abs(levelBuf[i] - 128);
+            if (v > peak) peak = v;
+          }
+          return Math.min(1, peak / 68);
+        };
+      } catch (_) {}
+    }
+
+    async function initPersistentMic({ silentOnError = false } = {}) {
+      if (persistentMicStream) {
+        attachOrbMicLevelMeter(persistentMicStream);
+        return true;
+      }
+      if (micInitializationPromise) return micInitializationPromise;
+      micInitializationPromise = (async () => {
+      try {
+        persistentMicStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        lastMicPermissionError = '';
+        attachOrbMicLevelMeter(persistentMicStream);
+        return true;
+      } catch (err) {
+        lastMicPermissionError = err?.message || 'Microphone permission denied';
+        if (!silentOnError) {
+          setDedicatedEnrollFeedback('enroll-email-feedback', 'Microphone unavailable. You can type your details manually.', true);
+        }
+        return false;
+      }
+      })();
+      try {
+        return await micInitializationPromise;
+      } finally {
+        micInitializationPromise = null;
+      }
+    }
+
+    function abortCredentialCapture() {
+      if (activeCredentialRecorder && activeCredentialRecorder.state !== 'inactive') {
+        try { activeCredentialRecorder.stop(); } catch (_) {}
+      }
+      activeCredentialRecorder = null;
+      if (activeCredentialResolve) {
+        const res = activeCredentialResolve;
+        activeCredentialResolve = null;
+        res(null);
+      }
+    }
+
+    function stopOrbisSpeechOnly() {
+      if (currentVoicePromptAudio) {
+        try {
+          currentVoicePromptAudio.onended = null;
+          currentVoicePromptAudio.onerror = null;
+          currentVoicePromptAudio.pause();
+        } catch (_) {}
+        currentVoicePromptAudio = null;
+      }
+      try {
+        if (window.speechSynthesis) window.speechSynthesis.cancel();
+      } catch (_) {}
+    }
+
+    async function playVoicePromptAudio(text) {
+      stopOrbisSpeechOnly();
+      if (!text) return;
+      setWakeStreamMuted(true);
+      try {
+        const resp = await fetch(`${ORBIS_API_BASE}/api/voice/synthesize-prompt`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text })
+        });
+        if (resp.ok) {
+          const data = await resp.json();
+          if (data && data.audio_base64) {
+            await new Promise((resolve) => {
+              const audio = new Audio(`data:${data.audio_format || 'audio/mp3'};base64,${data.audio_base64}`);
+              currentVoicePromptAudio = audio;
+              const done = () => {
+                if (currentVoicePromptAudio === audio) currentVoicePromptAudio = null;
+                resolve();
+              };
+              audio.onended = done;
+              audio.onerror = done;
+              audio.play().catch(done);
+              setTimeout(done, 12000);
+            });
+            return;
+          }
+        }
+      } catch (_) {}
+
+      // Browser SpeechSynthesis fallback
+      await new Promise((resolve) => {
+        try {
+          if (!window.speechSynthesis) return resolve();
+          const u = new SpeechSynthesisUtterance(text);
+          u.rate = 1.02;
+          u.onend = resolve;
+          u.onerror = resolve;
+          window.speechSynthesis.speak(u);
+          setTimeout(resolve, 9000);
+        } catch (_) {
+          resolve();
+        }
+      });
+    }
+
+    async function releaseSpeechRecognitionForCapture(nextOwner = 'credential') {
+      await stopWakeWordListener();
+      micLockOwner = nextOwner;
+      return true;
+    }
+
+    async function captureCredentialAudio({ maxMs = 8500, silenceMs = 1600, minSpeechWaitMs = 5500 } = {}) {
+      if (activeCredentialRecorder) throw new Error('Microphone is already recording');
+      if (!persistentMicStream) {
+        await initPersistentMic({ silentOnError: true });
+      }
+      if (!persistentMicStream) {
+        throw new Error('Microphone permission required');
+      }
+
+      abortCredentialCapture();
+
+      return new Promise((resolve) => {
+        try {
+          const chunks = [];
+          const recorder = new MediaRecorder(persistentMicStream);
+          activeCredentialRecorder = recorder;
+          activeCredentialResolve = resolve;
+          let settled = false;
+          let heardSpeech = false;
+          let lastSpeechAt = Date.now();
+          const startedAt = Date.now();
+
+          const finish = () => {
+            clearInterval(vadPoll);
+            clearTimeout(maxTimer);
+            if (recorder.state !== 'inactive') {
+              try { recorder.stop(); } catch (_) {}
+            }
+          };
+
+          const vadPoll = setInterval(() => {
+            const lv = enrollOrb.getLevel ? enrollOrb.getLevel() : 0;
+            const now = Date.now();
+            if (lv > 0.09) {
+              heardSpeech = true;
+              lastSpeechAt = now;
+            }
+            if (heardSpeech && (now - lastSpeechAt) >= silenceMs && (now - startedAt) >= 1200) {
+              finish();
+            } else if (!heardSpeech && (now - startedAt) >= minSpeechWaitMs) {
+              finish();
+            }
+          }, 80);
+
+          const maxTimer = setTimeout(finish, maxMs);
+
+          recorder.ondataavailable = (e) => {
+            if (e.data && e.data.size > 0) chunks.push(e.data);
+          };
+
+          recorder.onstop = () => {
+            clearInterval(vadPoll);
+            clearTimeout(maxTimer);
+            if (activeCredentialRecorder === recorder) activeCredentialRecorder = null;
+            if (settled) return;
+            settled = true;
+            activeCredentialResolve = null;
+            resolve(chunks.length ? new Blob(chunks, { type: recorder.mimeType || 'audio/webm' }) : null);
+          };
+
+          recorder.onerror = () => {
+            clearInterval(vadPoll);
+            clearTimeout(maxTimer);
+            if (activeCredentialRecorder === recorder) activeCredentialRecorder = null;
+            if (settled) return;
+            settled = true;
+            activeCredentialResolve = null;
+            resolve(null);
+          };
+
+          recorder.start(150);
+        } catch (_) {
+          activeCredentialRecorder = null;
+          activeCredentialResolve = null;
+          resolve(null);
+        }
+      });
+    }
+
+    async function sha256HexOfBlob(blob) {
+      const buf = await blob.arrayBuffer();
+      const digest = await crypto.subtle.digest('SHA-256', buf);
+      return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    function resolveVoiceEmailCandidate(result) {
+      const raw = (result && result.raw_transcript || '').trim();
+      if (/\bat\s+(?:the\s+)?(?:symbol|sign)\b/i.test(raw)) {
+        let explicit = raw.toLowerCase()
+          .replace(/\s+(?:at\s+(?:the\s+)?(?:symbol|sign)|at)\s+/g, '@')
+          .replace(/\s+(?:dot|period|point)\s+/g, '.')
+          .replace(/\s+(?:underscore|under\s+score)\s+/g, '_')
+          .replace(/\s+(?:dash|hyphen|minus)\s+/g, '-')
+          .replace(/\s+/g, '');
+        if (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(explicit)) return explicit;
+      }
+      return ((result && result.interpreted_email) || '').trim().toLowerCase();
+    }
+
+    // ------------------------------------------------------------------
+    // 4. Dedicated Local openWakeWord WebSocket Streamer ("Orbis")
+    // ------------------------------------------------------------------
+    let wakeStreamSocket = null;
+    let wakeStreamAudioCtx = null;
+    let wakeStreamSource = null;
+    let wakeStreamProcessor = null;
+    let wakeStreamMuted = false;
+    let wakeStreamPcmBuffer = [];
+    let alwaysListeningEnabled = localStorage.getItem('orbis_always_listening') !== 'false';
+
+    function updateAlwaysListeningButtonUI() {
+      const btn = document.getElementById('enroll-wake-toggle-btn');
+      if (btn) {
+        btn.innerText = alwaysListeningEnabled ? 'Always Listening: On' : 'Always Listening: Off';
+        btn.style.borderColor = alwaysListeningEnabled ? 'rgba(53, 208, 255, 0.45)' : 'var(--line)';
+      }
+    }
+
+    async function toggleAlwaysListeningMode() {
+      alwaysListeningEnabled = !alwaysListeningEnabled;
+      localStorage.setItem('orbis_always_listening', alwaysListeningEnabled ? 'true' : 'false');
+      updateAlwaysListeningButtonUI();
+      if (!alwaysListeningEnabled) {
+        await stopWakeWordListener();
+        setOrbVisualState('idle', 'Always-listening paused', 'Tap the orb or click Always Listening to resume.');
+      } else {
+        await initPersistentMic({ silentOnError: false });
+        startAmbientWakeWord();
+        setOrbVisualState('idle', 'Say “Orbis” to begin', 'Or tap the orb, or type your registered ERPNext email below.');
+      }
+    }
+
+    function setWakeStreamMuted(muted) {
+      wakeStreamMuted = Boolean(muted);
+      wakeStreamPcmBuffer = [];
+      if (wakeStreamSocket && wakeStreamSocket.readyState === WebSocket.OPEN) {
+        try {
+          wakeStreamSocket.send(JSON.stringify({ type: wakeStreamMuted ? 'mute' : 'unmute' }));
+        } catch (_) {}
+      }
+    }
+
+    function downsampleTo16kInt16(float32Buf, inputSampleRate) {
+      if (inputSampleRate === 16000) {
+        const out = new Int16Array(float32Buf.length);
+        for (let i = 0; i < float32Buf.length; i++) {
+          const s = Math.max(-1, Math.min(1, float32Buf[i]));
+          out[i] = s < 0 ? s * 0x8000 : s * 0x7fff;
+        }
+        return out;
+      }
+      const ratio = inputSampleRate / 16000;
+      const newLen = Math.floor(float32Buf.length / ratio);
+      const out = new Int16Array(newLen);
+      for (let i = 0; i < newLen; i++) {
+        const pos = i * ratio;
+        const idx = Math.floor(pos);
+        const frac = pos - idx;
+        const s0 = float32Buf[idx] || 0;
+        const s1 = float32Buf[Math.min(idx + 1, float32Buf.length - 1)] || 0;
+        const s = Math.max(-1, Math.min(1, s0 + (s1 - s0) * frac));
+        out[i] = s < 0 ? s * 0x8000 : s * 0x7fff;
+      }
+      return out;
+    }
+
+    function stopWakeWordListener() {
+      wakeWordActive = false;
+      if (restartTimer) {
+        clearTimeout(restartTimer);
+        restartTimer = null;
+      }
+      if (wakeStreamProcessor) {
+        try { wakeStreamProcessor.disconnect(); } catch (_) {}
+        wakeStreamProcessor.onaudioprocess = null;
+        wakeStreamProcessor = null;
+      }
+      if (wakeStreamSource) {
+        try { wakeStreamSource.disconnect(); } catch (_) {}
+        wakeStreamSource = null;
+      }
+      if (wakeStreamSocket) {
+        try {
+          wakeStreamSocket.onopen = null;
+          wakeStreamSocket.onmessage = null;
+          wakeStreamSocket.onclose = null;
+          wakeStreamSocket.onerror = null;
+          wakeStreamSocket.close();
+        } catch (_) {}
+        wakeStreamSocket = null;
+      }
+      wakeStreamPcmBuffer = [];
+      return Promise.resolve(true);
+    }
+
+    async function startAmbientWakeWord() {
+      if (!alwaysListeningEnabled || wakeWordActive || isOrbEnrollmentRunning || dedicatedEnrollStage !== 'email') return;
+      if (!persistentMicStream) {
+        const ok = await initPersistentMic({ silentOnError: true });
+        if (!ok) return;
+      }
+      if (!alwaysListeningEnabled || wakeWordActive || isOrbEnrollmentRunning || dedicatedEnrollStage !== 'email') return;
+
+      const wsProto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+      const wsUrl = `${wsProto}//${window.location.hostname}:8000/api/voice/wake-stream`;
+
+      try {
+        const ws = new WebSocket(wsUrl);
+        ws.binaryType = 'arraybuffer';
+        wakeStreamSocket = ws;
+        wakeWordActive = true;
+
+        ws.onopen = () => {
+          if (wakeStreamSocket !== ws) return;
+          wakeStreamPcmBuffer = [];
+          try {
+            if (!wakeStreamAudioCtx) {
+              wakeStreamAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (wakeStreamAudioCtx.state === 'suspended') {
+              wakeStreamAudioCtx.resume().catch(() => {});
+            }
+            wakeStreamSource = wakeStreamAudioCtx.createMediaStreamSource(persistentMicStream);
+            wakeStreamProcessor = wakeStreamAudioCtx.createScriptProcessor(2048, 1, 1);
+            wakeStreamProcessor.onaudioprocess = (ev) => {
+              if (!alwaysListeningEnabled || wakeStreamMuted || !wakeWordActive || ws.readyState !== WebSocket.OPEN) return;
+              const input = ev.inputBuffer.getChannelData(0);
+              const pcm16 = downsampleTo16kInt16(input, wakeStreamAudioCtx.sampleRate || 48000);
+              for (let i = 0; i < pcm16.length; i++) wakeStreamPcmBuffer.push(pcm16[i]);
+              while (wakeStreamPcmBuffer.length >= 1280) {
+                const frame = new Int16Array(wakeStreamPcmBuffer.splice(0, 1280));
+                try { ws.send(frame.buffer); } catch (_) { break; }
+              }
+            };
+            wakeStreamSource.connect(wakeStreamProcessor);
+            wakeStreamProcessor.connect(wakeStreamAudioCtx.destination);
+          } catch (_) {
+            stopWakeWordListener();
+          }
+        };
+
+        ws.onmessage = (event) => {
+          if (wakeStreamSocket !== ws) return;
+          try {
+            const msg = JSON.parse(event.data);
+            if (msg && msg.type === 'wake_detected') {
+              const heardEl = document.getElementById('enroll-heard');
+              if (heardEl) heardEl.innerText = '“Orbis”';
+              handleWakeWordDetectedForLogin({ source: 'openwakeword', confidence: msg.confidence });
+            }
+          } catch (_) {}
+        };
+
+        ws.onerror = () => {
+          wakeWordActive = false;
+        };
+
+        ws.onclose = () => {
+          if (wakeStreamSocket === ws) {
+            stopWakeWordListener();
+            if (alwaysListeningEnabled && !isOrbEnrollmentRunning && dedicatedEnrollStage === 'email' && lastMicPermissionError === '') {
+              scheduleLoginWakeWordRestart(1000);
+            }
+          }
+        };
+      } catch (_) {
+        wakeWordActive = false;
+      }
+    }
+
+    function scheduleLoginWakeWordRestart(delayMs = 300) {
+      if (restartTimer) clearTimeout(restartTimer);
+      restartTimer = setTimeout(() => {
+        if (alwaysListeningEnabled && !isOrbEnrollmentRunning && dedicatedEnrollStage === 'email' && !wakeWordActive && lastMicPermissionError === '') {
+          startAmbientWakeWord();
+        }
+      }, delayMs);
+    }
+
+    async function handleWakeWordDetectedForLogin(options = {}) {
+      if (isOrbEnrollmentRunning) return;
+      return startHandsFreeDedicatedEnrollmentVoiceFlow();
+    }
+
+    function activateEnrollOrb() {
+      if (isOrbEnrollmentRunning) return;
+      if (dedicatedEnrollStage === 'samples') {
+        recordNextPendingSample();
+        return;
+      }
+      startHandsFreeDedicatedEnrollmentVoiceFlow();
+    }
+
+    // ------------------------------------------------------------------
+    // 5. UI Stage, Dots & Feedback Helpers
+    // ------------------------------------------------------------------
+    function setDedicatedEnrollFeedback(elId, msg, isError = false) {
+      const el = document.getElementById(elId);
+      if (!el) return;
+      if (!msg) {
+        el.style.display = 'none';
+        el.innerText = '';
+        el.classList.remove('error');
+        return;
+      }
+      el.style.display = 'block';
+      el.innerText = msg;
+      el.classList.toggle('error', Boolean(isError));
+    }
+
+    function showDedicatedEnrollStage(stage) {
+      dedicatedEnrollStage = stage;
+      const stages = ['email', 'password', 'verify', 'samples', 'success'];
+      stages.forEach((s) => {
+        const pane = document.getElementById(`enroll-step-pane-${s}`);
+        if (pane) pane.classList.toggle('active', s === stage);
+      });
+
+      const order = ['email', 'password', 'verify', 'samples'];
+      const curIdx = stage === 'success' ? 4 : order.indexOf(stage);
+      order.forEach((s, idx) => {
+        const dot = document.getElementById(`enroll-step-dot-${s}`);
+        if (!dot) return;
+        dot.classList.toggle('done', idx < curIdx);
+        dot.classList.toggle('active', idx === curIdx);
+      });
+
+      const dotsWrap = document.getElementById('enroll-dots');
+      const phraseEl = document.getElementById('enroll-phrase');
+      const showSamples = stage === 'samples';
+      if (dotsWrap) dotsWrap.classList.toggle('visible', showSamples);
+      if (phraseEl) phraseEl.classList.toggle('visible', showSamples);
+
+      if (stage === 'password') {
+        const emailVal = (document.getElementById('enroll-email-input')?.value || '').trim();
+        const badge = document.getElementById('enroll-confirmed-email-badge');
+        if (badge) badge.innerText = emailVal || 'ERPNext Account';
+        setOrbVisualState('listening', 'And your password?', 'Say it aloud or type it below (masked for privacy).');
+      } else if (stage === 'email') {
+        setOrbVisualState('idle', 'Say “Orbis” to begin', 'Or tap the orb, or type your registered ERPNext email below.');
+      } else if (stage === 'verify') {
+        setOrbVisualState('processing', 'Verifying your credentials…', 'This only takes a moment.');
+      } else if (stage === 'samples') {
+        buildDedicatedEnrollSampleDots();
+      } else if (stage === 'success') {
+        setOrbVisualState('success', 'Voice enrolled!', 'You can now sign in hands-free just by speaking.');
+      }
+    }
+
+    function buildDedicatedEnrollSampleDots(activeSlot = null, rejectedSlot = null) {
+      const dotsWrap = document.getElementById('enroll-dots');
+      const phraseEl = document.getElementById('enroll-phrase');
+      if (dotsWrap) {
+        dotsWrap.innerHTML = '';
+        for (let i = 1; i <= 5; i++) {
+          const span = document.createElement('span');
+          span.className = 'enroll-dot';
+          if (dedicatedEnrollBlobs[i - 1]) span.classList.add('done');
+          else if (rejectedSlot === i) span.classList.add('rejected');
+          else if (activeSlot === i) span.classList.add('cur');
+          span.innerText = dedicatedEnrollBlobs[i - 1] ? '✓' : String(i);
+          dotsWrap.appendChild(span);
+        }
+      }
+      const nextIdx = activeSlot ? (activeSlot - 1) : dedicatedEnrollBlobs.findIndex((b) => !b);
+      if (phraseEl) {
+        phraseEl.innerText = nextIdx >= 0 ? (sampleReadingPhrases[nextIdx] || '') : '';
+      }
+      refreshDedicatedEnrollProgressUI();
+    }
+
+    function refreshDedicatedEnrollProgressUI() {
+      const validCount = dedicatedEnrollBlobs.filter(Boolean).length;
+      const countLbl = document.getElementById('enroll-sample-count-label');
+      const completeBtn = document.getElementById('enroll-complete-btn');
+      if (countLbl) countLbl.innerText = `${validCount} / 5 Completed`;
+      if (completeBtn) completeBtn.disabled = validCount < 5 || isSubmittingEnrollment;
+    }
+
+    function toggleDedicatedEnrollPwdVis(ev) {
+      if (ev) ev.preventDefault();
+      const inp = document.getElementById('enroll-password-input');
+      const btn = document.getElementById('enroll-pwd-vis-btn');
+      if (!inp) return;
+      const show = inp.type === 'password';
+      inp.type = show ? 'text' : 'password';
+      if (btn) btn.setAttribute('aria-pressed', show ? 'true' : 'false');
+    }
+
+    function closeDedicatedEnrollmentPanel() {
+      dedicatedEnrollVoiceSessionId++;
+      isOrbEnrollmentRunning = false;
+      dedicatedEnrollActiveSlot = null;
+      stopOrbisSpeechOnly();
+      abortCredentialCapture();
+      micLockOwner = null;
+      window.location.href = '/orbis';
+    }
+
+    // ------------------------------------------------------------------
+    // 6. Existing Enrollment Backend Logic (Preserved & Rewired)
+    // ------------------------------------------------------------------
+    function goToEnrollPasswordStep() {
+      const emailEl = document.getElementById('enroll-email-input');
+      const emailVal = (emailEl?.value || '').trim();
+      if (!emailVal || (emailVal.toLowerCase() !== 'administrator' && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(emailVal))) {
+        setOrbVisualState('error', 'That doesn’t look right', 'Please enter a valid ERPNext email address.');
+        setDedicatedEnrollFeedback('enroll-email-feedback', 'Please enter a valid ERPNext email address.', true);
+        return;
+      }
+      setDedicatedEnrollFeedback('enroll-email-feedback', '', false);
+      showDedicatedEnrollStage('password');
+    }
+
+    function credentialBlobToBase64(blob) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const result = String(reader.result || '');
+          resolve(result.includes(',') ? result.slice(result.indexOf(',') + 1) : result);
+        };
+        reader.onerror = () => reject(new Error('Could not prepare the local password recording.'));
+        reader.readAsDataURL(blob);
+      });
+    }
+
+    async function verifyDedicatedEnrollCredentials({ passwordAudioBlob = null } = {}) {
+      const emailEl = document.getElementById('enroll-email-input');
+      const pwdEl = document.getElementById('enroll-password-input');
+      const btn = document.getElementById('enroll-verify-creds-btn');
+      const verifyingMsgEl = document.getElementById('enroll-verifying-msg');
+      const retryRow = document.getElementById('enroll-verify-retry-row');
+      const alreadyBox = document.getElementById('enroll-already-actions');
+
+      const user_id = (emailEl?.value || '').trim();
+      let password = pwdEl?.value || '';
+
+      if (!user_id) {
+        showDedicatedEnrollStage('email');
+        setDedicatedEnrollFeedback('enroll-email-feedback', 'Please enter your registered ERPNext email address.', true);
+        return;
+      }
+      if (!password && !passwordAudioBlob) {
+        showDedicatedEnrollStage('password');
+        setDedicatedEnrollFeedback('enroll-cred-feedback', 'Please enter your ERPNext password.', true);
+        return;
+      }
+
+      if (btn) btn.disabled = true;
+      if (retryRow) retryRow.style.display = 'none';
+      if (alreadyBox) alreadyBox.style.display = 'none';
+      setDedicatedEnrollFeedback('enroll-cred-feedback', '', false);
+      setDedicatedEnrollFeedback('enroll-verify-feedback', '', false);
+      if (verifyingMsgEl) verifyingMsgEl.innerText = 'Verifying your ERPNext credentials...';
+      showDedicatedEnrollStage('verify');
+
+      try {
+        const credentialPayload = { user_id };
+        if (passwordAudioBlob) {
+          // Password audio is sent directly to the existing verification route.
+          // Its local Whisper step and Frappe check happen server-side; no password
+          // transcript is returned to or retained by this page.
+          credentialPayload.password_audio_base64 = await credentialBlobToBase64(passwordAudioBlob);
+        } else {
+          credentialPayload.password = password;
+        }
+        const resp = await fetch(`${ORBIS_API_BASE}/api/voice/verify-credentials`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify(credentialPayload)
+        });
+        const credData = await resp.json().catch(() => ({}));
+        password = '';
+        if (pwdEl) { pwdEl.value = ''; pwdEl.type = 'password'; }
+
+        const acceptedCredentialStatuses = new Set(['enrollment_required', 'credentials_valid', 'verified']);
+        if (!resp.ok || !credData || credData.is_valid !== true || !acceptedCredentialStatuses.has(credData.status)) {
+          const reason = credData?.reason || 'Email or password is incorrect';
+          if (verifyingMsgEl) verifyingMsgEl.innerText = 'ERPNext credential verification failed.';
+          setDedicatedEnrollFeedback('enroll-verify-feedback', reason, true);
+          if (retryRow) retryRow.style.display = 'flex';
+          setOrbVisualState('error', 'Verification failed', reason);
+          if (btn) btn.disabled = false;
+          return credData;
+        }
+
+        const canonicalUser = credData.canonical_user_id || credData.user_id || user_id;
+        const hasAuthScope = (
+          canonicalUser === 'Administrator' ||
+          (Array.isArray(credData.roles) && credData.roles.includes('System Manager')) ||
+          (Array.isArray(credData.authorized_modules) && credData.authorized_modules.length > 0) ||
+          (Array.isArray(credData.permitted_doctypes) && credData.permitted_doctypes.length > 0)
+        );
+        if (!hasAuthScope) {
+          const denyMsg = 'Your ERPNext account does not have permission to use Orbis.';
+          if (verifyingMsgEl) verifyingMsgEl.innerText = 'Account not permitted.';
+          setDedicatedEnrollFeedback('enroll-verify-feedback', denyMsg, true);
+          if (retryRow) retryRow.style.display = 'flex';
+          setOrbVisualState('error', 'Unauthorized', denyMsg);
+          if (btn) btn.disabled = false;
+          return credData;
+        }
+
+        let hasProfile = Boolean(credData.has_voice_profile);
+        try {
+          const pResp = await fetch(
+            `${ORBIS_API_BASE}/api/voice/profile-status?user_id=${encodeURIComponent(canonicalUser)}&session_id=${encodeURIComponent(credData.session_id || '')}`,
+            { credentials: 'include' }
+          );
+          if (pResp.ok) {
+            const pJson = await pResp.json();
+            if (pJson && typeof pJson.has_voice_profile === 'boolean') hasProfile = pJson.has_voice_profile;
+          }
+        } catch (_) {}
+
+        const stateObj = {
+          user_id: canonicalUser,
+          canonical_user_id: canonicalUser,
+          session_id: credData.session_id || '',
+          full_name: credData.full_name || canonicalUser,
+          roles: credData.roles || [],
+          authorized_modules: credData.authorized_modules || [],
+          permitted_doctypes: credData.permitted_doctypes || [],
+          has_voice_profile: hasProfile,
+        };
+        authenticatedCredentialState = stateObj;
+
+        if (hasProfile) {
+          dedicatedEnrollCred = null;
+          if (verifyingMsgEl) verifyingMsgEl.innerText = `Account verified: ${stateObj.full_name} (${canonicalUser})`;
+          setDedicatedEnrollFeedback(
+            'enroll-verify-feedback',
+            `Your voice profile is already enrolled for ${canonicalUser}. Return to Orbis to sign in with your voice.`,
+            false
+          );
+          if (alreadyBox) alreadyBox.style.display = 'flex';
+          setOrbVisualState('success', 'Voice already enrolled', `${stateObj.full_name} already has a permanent voice profile.`);
+          if (btn) btn.disabled = false;
+          return credData;
+        }
+
+        dedicatedEnrollCred = stateObj;
+        dedicatedEnrollBlobs = [null, null, null, null, null];
+        dedicatedEnrollHashes = [null, null, null, null, null];
+        showDedicatedEnrollStage('samples');
+        setOrbVisualState('success', 'Credentials verified', 'Now let’s record five voice samples.');
+        if (btn) btn.disabled = false;
+        return credData;
+      } catch (_) {
+        password = '';
+        if (pwdEl) pwdEl.value = '';
+        if (verifyingMsgEl) verifyingMsgEl.innerText = 'Could not reach ERPNext authentication service.';
+        setDedicatedEnrollFeedback('enroll-verify-feedback', 'Authentication service unreachable. Please retry.', true);
+        if (retryRow) retryRow.style.display = 'flex';
+        setOrbVisualState('error', 'Connection error', 'Please retry.');
+        if (btn) btn.disabled = false;
+        return { status: 'backend_unavailable', is_valid: false };
+      }
+    }
+
+    async function recordEnrollmentCardSample(slotIdx) {
+      if (!dedicatedEnrollCred) return;
+      if (activeCredentialRecorder) return;
+
+      const micReady = await releaseSpeechRecognitionForCapture('enrollment');
+      const ok = micReady && (persistentMicStream ? true : await initPersistentMic({ silentOnError: true }));
+      if (!ok) {
+        micLockOwner = null;
+        setOrbVisualState('error', 'Microphone unavailable', 'Allow microphone access, then try again.');
+        setDedicatedEnrollFeedback('enroll-final-feedback', 'Microphone access is required to record voice samples.', true);
+        return;
+      }
+
+      dedicatedEnrollActiveSlot = slotIdx;
+      micLockOwner = 'enrollment';
+      buildDedicatedEnrollSampleDots(slotIdx, null);
+      setOrbVisualState('recording', `Recording… Sample ${slotIdx} of 5`, 'Speak the phrase shown above clearly.');
+      setDedicatedEnrollFeedback('enroll-final-feedback', '', false);
+
+      let blob = null;
+      try {
+        blob = await captureCredentialAudio({ maxMs: 9000, silenceMs: 1200, minSpeechWaitMs: 6500 });
+      } finally {
+        dedicatedEnrollActiveSlot = null;
+        if (micLockOwner === 'enrollment') micLockOwner = null;
+      }
+
+      if (!blob || blob.size < 1500) {
+        dedicatedEnrollBlobs[slotIdx - 1] = null;
+        dedicatedEnrollHashes[slotIdx - 1] = null;
+        buildDedicatedEnrollSampleDots(slotIdx, slotIdx);
+        setOrbVisualState('error', 'I didn’t hear you', `Sample ${slotIdx} was empty or too short.`);
+        return;
+      }
+
+      const hexHash = await sha256HexOfBlob(blob);
+      const isDuplicate = dedicatedEnrollHashes.some((h, idx) => h && idx !== (slotIdx - 1) && h === hexHash);
+      if (isDuplicate) {
+        dedicatedEnrollBlobs[slotIdx - 1] = null;
+        dedicatedEnrollHashes[slotIdx - 1] = null;
+        buildDedicatedEnrollSampleDots(slotIdx, slotIdx);
+        setOrbVisualState('error', 'Duplicate recording', 'Please speak a fresh phrase.');
+        return;
+      }
+
+      setOrbVisualState('processing', 'Analysing sample…', `Checking Voice Sample ${slotIdx} of 5`);
+      try {
+        const vfd = new FormData();
+        vfd.append('audio', blob, `sample_${slotIdx}.webm`);
+        const vResp = await fetch(`${ORBIS_API_BASE}/api/voice/validate-sample`, { method: 'POST', body: vfd });
+        const vData = vResp.ok ? await vResp.json() : { is_valid: false, reason: 'Validation service error' };
+        if (!vData.is_valid) {
+          dedicatedEnrollBlobs[slotIdx - 1] = null;
+          dedicatedEnrollHashes[slotIdx - 1] = null;
+          buildDedicatedEnrollSampleDots(slotIdx, slotIdx);
+          setOrbVisualState('error', 'Unclear sample', vData.reason || 'Please speak a little louder.');
+          return;
+        }
+      } catch (_) {
+        dedicatedEnrollBlobs[slotIdx - 1] = null;
+        dedicatedEnrollHashes[slotIdx - 1] = null;
+        buildDedicatedEnrollSampleDots(slotIdx, slotIdx);
+        setOrbVisualState('error', 'Validation error', 'Please retry this sample.');
+        return;
+      }
+
+      dedicatedEnrollBlobs[slotIdx - 1] = blob;
+      dedicatedEnrollHashes[slotIdx - 1] = hexHash;
+      buildDedicatedEnrollSampleDots(slotIdx < 5 ? slotIdx + 1 : null, null);
+      setOrbVisualState('success', 'Got it', `Sample ${slotIdx} of 5 accepted.`);
+    }
+
+    async function recordNextPendingSample() {
+      const idx = dedicatedEnrollBlobs.findIndex((b) => !b);
+      if (idx >= 0) await recordEnrollmentCardSample(idx + 1);
+    }
+
+    async function submitDedicatedVoiceEnrollment() {
+      if (!dedicatedEnrollCred || isSubmittingEnrollment) return;
+      if (dedicatedEnrollBlobs.some((b) => !b)) {
+        setDedicatedEnrollFeedback('enroll-final-feedback', 'All 5 valid voice samples must be completed first.', true);
+        return;
+      }
+
+      isSubmittingEnrollment = true;
+      const btn = document.getElementById('enroll-complete-btn');
+      if (btn) btn.disabled = true;
+      setOrbVisualState('processing', 'Building your voiceprint…', 'Registering your permanent 192-dim ECAPA voice profile.');
+      setDedicatedEnrollFeedback('enroll-final-feedback', 'Saving your voice profile permanently...', false);
+
+      try {
+        const fd = new FormData();
+        fd.append('user_id', dedicatedEnrollCred.canonical_user_id || dedicatedEnrollCred.user_id);
+        if (dedicatedEnrollCred.session_id) fd.append('session_id', dedicatedEnrollCred.session_id);
+        for (let i = 0; i < 5; i++) {
+          fd.append(`sample${i + 1}`, dedicatedEnrollBlobs[i], `sample${i + 1}.webm`);
+        }
+
+        const resp = await fetch(`${ORBIS_API_BASE}/api/voice/enroll`, {
+          method: 'POST',
+          body: fd,
+          credentials: 'include',
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok || !data || data.status !== 'success' || data.profile_persisted !== true) {
+          const msg = data?.detail || data?.message || `Enrollment failed (HTTP ${resp.status})`;
+          setDedicatedEnrollFeedback('enroll-final-feedback', msg, true);
+          setOrbVisualState('error', 'Save failed', msg);
+          if (btn) btn.disabled = false;
+          return;
+        }
+
+        const targetUid = data.canonical_user_id || dedicatedEnrollCred.canonical_user_id || dedicatedEnrollCred.user_id;
+        const targetSid = data.session_id || dedicatedEnrollCred.session_id || '';
+        const pResp = await fetch(
+          `${ORBIS_API_BASE}/api/voice/profile-status?user_id=${encodeURIComponent(targetUid)}&session_id=${encodeURIComponent(targetSid)}`,
+          { credentials: 'include' }
+        );
+        const pJson = pResp.ok ? await pResp.json() : null;
+        if (!pJson || pJson.has_voice_profile !== true) {
+          setDedicatedEnrollFeedback('enroll-final-feedback', 'Database retrieval check failed after saving. Please try again.', true);
+          setOrbVisualState('error', 'Verification check failed', 'Please try again.');
+          if (btn) btn.disabled = false;
+          return;
+        }
+
+        const savedMsg = 'Your voice has been successfully enrolled!';
+        dedicatedEnrollPostSuccessCred = Object.assign({}, dedicatedEnrollCred, {
+          user_id: targetUid,
+          canonical_user_id: targetUid,
+          session_id: targetSid,
+          has_voice_profile: true,
+        });
+        dedicatedEnrollBlobs = [null, null, null, null, null];
+        dedicatedEnrollHashes = [null, null, null, null, null];
+        dedicatedEnrollCred = null;
+        showDedicatedEnrollStage('success');
+        const descEl = document.getElementById('enroll-success-desc');
+        if (descEl) descEl.innerText = `Voice profile saved and verified in database for ${targetUid}. You can now return to Orbis and sign in hands-free.`;
+        await playVoicePromptAudio(savedMsg);
+      } catch (err) {
+        setDedicatedEnrollFeedback('enroll-final-feedback', err?.message || 'Network error while saving voice profile.', true);
+        setOrbVisualState('error', 'Network error', 'Could not save voice profile.');
+        if (btn) btn.disabled = false;
+      } finally {
+        isSubmittingEnrollment = false;
+      }
+    }
+
+    async function runHandsFreeFiveSamplesLoop(sessionId) {
+      if (sessionId !== dedicatedEnrollVoiceSessionId || !isDedicatedEnrollmentPanelOpen() || !dedicatedEnrollCred) return;
+      setOrbVisualState('speaking', 'Credentials verified', 'Now let’s record five voice samples.');
+      await playVoicePromptAudio('Your account is verified. Now I need five voice samples to enroll your voice. Please speak naturally for each sample after I prompt you.');
+      for (let slotIdx = 1; slotIdx <= 5; slotIdx++) {
+        let accepted = Boolean(dedicatedEnrollBlobs[slotIdx - 1]);
+        for (let attempt = 1; attempt <= 3 && !accepted; attempt++) {
+          if (sessionId !== dedicatedEnrollVoiceSessionId || !isDedicatedEnrollmentPanelOpen() || !dedicatedEnrollCred) return;
+          buildDedicatedEnrollSampleDots(slotIdx, null);
+          setOrbVisualState('speaking', `Sample ${slotIdx} of 5`, 'Get ready to say the phrase below.');
+          await playVoicePromptAudio(`Please say a short sentence for voice sample ${slotIdx} of 5.`);
+          if (sessionId !== dedicatedEnrollVoiceSessionId || !isDedicatedEnrollmentPanelOpen() || !dedicatedEnrollCred) return;
+          await recordEnrollmentCardSample(slotIdx);
+          if (sessionId !== dedicatedEnrollVoiceSessionId || !isDedicatedEnrollmentPanelOpen() || !dedicatedEnrollCred) return;
+          accepted = Boolean(dedicatedEnrollBlobs[slotIdx - 1]);
+          if (!accepted) {
+            await playVoicePromptAudio(`Sample ${slotIdx} was not clear enough. Let's try sample ${slotIdx} again.`);
+          }
+        }
+        if (!accepted) {
+          await playVoicePromptAudio('Could not capture a clear voice sample. You can record the remaining samples manually.');
+          return;
+        }
+      }
+      if (sessionId !== dedicatedEnrollVoiceSessionId || !isDedicatedEnrollmentPanelOpen() || !dedicatedEnrollCred) return;
+      if (dedicatedEnrollBlobs.every(Boolean)) {
+        await playVoicePromptAudio('All five voice samples collected. Saving your voice profile now.');
+        if (sessionId !== dedicatedEnrollVoiceSessionId || !isDedicatedEnrollmentPanelOpen() || !dedicatedEnrollCred) return;
+        await submitDedicatedVoiceEnrollment();
+      }
+    }
+
+    async function startHandsFreeDedicatedEnrollmentVoiceFlow() {
+      if (isOrbEnrollmentRunning || !isDedicatedEnrollmentPanelOpen()) return;
+      const sessionId = ++dedicatedEnrollVoiceSessionId;
+      isOrbEnrollmentRunning = true;
+      authenticatedCredentialState = null;
+      dedicatedEnrollCred = null;
+      await stopWakeWordListener();
+      stopOrbisSpeechOnly();
+
+      const emailEl = document.getElementById('enroll-email-input');
+      const pwdEl = document.getElementById('enroll-password-input');
+
+      try {
+        const micReady = await releaseSpeechRecognitionForCapture('credential');
+        const ok = micReady && (persistentMicStream ? true : await initPersistentMic({ silentOnError: true }));
+        if (!ok) {
+          micLockOwner = null;
+          setOrbVisualState('error', 'Microphone unavailable', 'Type your email and password below.');
+          setDedicatedEnrollFeedback('enroll-email-feedback', 'Microphone unavailable. Enter your email and password manually.', true);
+          return;
+        }
+
+        if (sessionId !== dedicatedEnrollVoiceSessionId || !isDedicatedEnrollmentPanelOpen()) return;
+        showDedicatedEnrollStage('email');
+        setOrbVisualState('speaking', 'What’s your email?', 'Please tell me your registered ERPNext email address.');
+        await playVoicePromptAudio("Hello! Let's enroll your voice. Please tell me your registered ERPNext email address.");
+        if (sessionId !== dedicatedEnrollVoiceSessionId || !isDedicatedEnrollmentPanelOpen()) return;
+
+        // Step 1: Email in one natural utterance
+        let capturedEmail = '';
+        for (let attempt = 1; attempt <= 3 && !capturedEmail; attempt++) {
+          micLockOwner = 'credential';
+          setOrbVisualState('listening', 'What’s your email?', 'Say it aloud or type it below.');
+          const blob = await captureCredentialAudio({ maxMs: 9500, silenceMs: 1600, minSpeechWaitMs: 6500 });
+          micLockOwner = null;
+          if (sessionId !== dedicatedEnrollVoiceSessionId || !isDedicatedEnrollmentPanelOpen()) return;
+          if (!blob || blob.size < 800) {
+            setOrbVisualState('error', 'I didn’t hear your email', 'Please tell me your registered ERPNext email address.');
+            await playVoicePromptAudio("I didn't hear your email address. Please tell me your registered ERPNext email address.");
+            if (sessionId !== dedicatedEnrollVoiceSessionId || !isDedicatedEnrollmentPanelOpen()) return;
+            continue;
+          }
+          setOrbVisualState('processing', 'Checking email…', 'Parsing spoken email address.');
+          const fd = new FormData();
+          fd.append('audio', blob, 'enroll_email.webm');
+          const resp = await fetch(`${ORBIS_API_BASE}/api/voice/dictate-email`, { method: 'POST', body: fd });
+          const data = await resp.json().catch(() => ({}));
+          const candidate = resolveVoiceEmailCandidate(data);
+          if (candidate && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(candidate)) {
+            capturedEmail = candidate;
+            if (emailEl) emailEl.value = candidate;
+            setDedicatedEnrollFeedback('enroll-email-feedback', `Captured email: ${candidate}`, false);
+            setOrbVisualState('success', 'Email captured', candidate, `“${data.raw_transcript || candidate}”`);
+            await new Promise((r) => setTimeout(r, 700));
+          } else {
+            setOrbVisualState('error', 'That doesn’t look right', 'Please say your ERPNext email again.');
+            await playVoicePromptAudio("I couldn't understand that email address. Please tell me your registered ERPNext email address again.");
+            if (sessionId !== dedicatedEnrollVoiceSessionId || !isDedicatedEnrollmentPanelOpen()) return;
+          }
+        }
+
+        if (!capturedEmail) {
+          setDedicatedEnrollFeedback('enroll-email-feedback', 'Could not capture a valid email. Type it manually or tap the orb to retry.', true);
+          return;
+        }
+
+        // Step 2: Password in one natural utterance
+        showDedicatedEnrollStage('password');
+        if (pwdEl) { pwdEl.type = 'password'; pwdEl.value = ''; }
+        setOrbVisualState('speaking', 'And your password?', 'Please tell me your ERPNext password.');
+        await playVoicePromptAudio('Thank you. Now please tell me your ERPNext password.');
+        if (sessionId !== dedicatedEnrollVoiceSessionId || !isDedicatedEnrollmentPanelOpen()) return;
+
+        let credentialResult = null;
+        for (let attempt = 1; attempt <= 3 && !credentialResult; attempt++) {
+          micLockOwner = 'credential';
+          setOrbVisualState('listening', 'And your password?', 'Say it aloud or type it below (masked).');
+          const pwdBlob = await captureCredentialAudio({ maxMs: 9500, silenceMs: 1600, minSpeechWaitMs: 6500 });
+          micLockOwner = null;
+          if (sessionId !== dedicatedEnrollVoiceSessionId || !isDedicatedEnrollmentPanelOpen()) return;
+          if (!pwdBlob || pwdBlob.size < 800) {
+            setOrbVisualState('error', 'I didn’t hear your password', 'Please tell me your ERPNext password.');
+            await playVoicePromptAudio("I didn't hear your password. Please tell me your ERPNext password.");
+            if (sessionId !== dedicatedEnrollVoiceSessionId || !isDedicatedEnrollmentPanelOpen()) return;
+            continue;
+          }
+          setOrbVisualState('processing', 'Verifying your credentials…', 'Your password audio is processed locally and not returned to the page.');
+          if (pwdEl) { pwdEl.type = 'password'; pwdEl.value = ''; }
+          await playVoicePromptAudio('Thank you. Let me verify your ERPNext credentials.');
+          if (sessionId !== dedicatedEnrollVoiceSessionId || !isDedicatedEnrollmentPanelOpen()) return;
+          credentialResult = await verifyDedicatedEnrollCredentials({ passwordAudioBlob: pwdBlob });
+          if (sessionId !== dedicatedEnrollVoiceSessionId || !isDedicatedEnrollmentPanelOpen()) return;
+          if (dedicatedEnrollCred || authenticatedCredentialState?.has_voice_profile === true) break;
+          if (credentialResult?.status === 'speech_unclear' || credentialResult?.status === 'speech_unavailable') {
+            credentialResult = null;
+            if (attempt < 3) {
+              showDedicatedEnrollStage('password');
+              setOrbVisualState('error', 'Please repeat your password', 'It was not clear enough to verify.');
+              await playVoicePromptAudio('I could not understand the password clearly. Please tell me your ERPNext password again.');
+              if (sessionId !== dedicatedEnrollVoiceSessionId || !isDedicatedEnrollmentPanelOpen()) return;
+              continue;
+            }
+          }
+        }
+
+        if (!credentialResult) {
+          setDedicatedEnrollFeedback('enroll-cred-feedback', 'Could not verify the spoken password. Type it manually or try voice enrollment again.', true);
+          return;
+        }
+        if (credentialResult.status === 'speech_unclear' || credentialResult.status === 'speech_unavailable') {
+          setDedicatedEnrollFeedback('enroll-cred-feedback', credentialResult.reason || 'Could not understand the password. Please try again or type it manually.', true);
+          return;
+        }
+
+        if (authenticatedCredentialState?.has_voice_profile === true && !dedicatedEnrollCred) {
+          await playVoicePromptAudio('Your voice profile is already enrolled for this account. Please sign in with your voice or manual sign in.');
+          return;
+        }
+
+        if (!dedicatedEnrollCred || dedicatedEnrollStage !== 'samples') {
+          await playVoicePromptAudio('Your email or password is incorrect. Please try again.');
+          if (sessionId !== dedicatedEnrollVoiceSessionId || !isDedicatedEnrollmentPanelOpen()) return;
+          if (pwdEl) { pwdEl.type = 'password'; pwdEl.value = ''; }
+          showDedicatedEnrollStage('email');
+          setDedicatedEnrollFeedback('enroll-email-feedback', 'Verification failed. Say “Orbis” or enter your credentials to try again.', true);
+          return;
+        }
+
+        // Step 4: Sequential 5-sample enrollment
+        await runHandsFreeFiveSamplesLoop(sessionId);
+      } catch (_) {
+        micLockOwner = null;
+        setOrbVisualState('error', 'Enrollment interrupted', 'Type your details or say “Orbis” to try again.');
+      } finally {
+        if (micLockOwner === 'credential' || micLockOwner === 'enrollment') micLockOwner = null;
+        isOrbEnrollmentRunning = false;
+        if (dedicatedEnrollStage === 'email') {
+          scheduleLoginWakeWordRestart(300);
+        }
+      }
+    }
+
+    // Initialize Dormant state & start local openWakeWord listener on page load
+    window.addEventListener('DOMContentLoaded', async () => {
+      // Enrollment always opens ready for the wake word. The user can still pause
+      // listening explicitly with the existing toggle after this page is loaded.
+      alwaysListeningEnabled = true;
+      updateAlwaysListeningButtonUI();
+      showDedicatedEnrollStage('email');
+      try {
+        if (navigator.permissions && navigator.permissions.query) {
+          const perm = await navigator.permissions.query({ name: 'microphone' });
+          if (perm.state === 'granted') {
+            await initPersistentMic({ silentOnError: true });
+            startAmbientWakeWord();
+          } else {
+            perm.onchange = async () => {
+              if (perm.state === 'granted' && alwaysListeningEnabled) {
+                await initPersistentMic({ silentOnError: true });
+                startAmbientWakeWord();
+              }
+            };
+          }
+        }
+      } catch (_) {}
+      scheduleLoginWakeWordRestart(400);
+    });
+  </script>
+</body>
+
+</html>
